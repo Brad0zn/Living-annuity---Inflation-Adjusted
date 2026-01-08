@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Living Annuity Income Calculator (South Africa)</title>
+  <style>
+    :root{
+      --navy:#12284e; --navy-700:#0e2142; --blue:#1f3b82; --teal:#10bcd6;
+      --bg:#f5f7fb; --card:#ffffff; --muted:#6b7280; --border:#e6e8ef;
+      --good:#0f6b26; --good-bg:#c6f0cc; --warn:#b42318; --warn-bg:#fdecea;
+      --amb:#8a6100; --amb-bg:#ffe8b3;
+      --good-box-bg:#e8f5e9; --good-box-text:#1c7f33; --good-box-border:#c8e6c9;
+      --amb-box-bg:#fff7e0; --amb-box-text:#8a6100; --amb-box-border:#ffe0a6;
+      --warn-box-bg:#fdecea; --warn-box-text:#b42318; --warn-box-border:#f5c6c6;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:#111827;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    .wrap{max-width:1200px;margin:28px auto;padding:0 16px}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+    .panel-head{background:var(--navy);color:#fff;border-radius:12px 12px 0 0;padding:12px 16px;font-weight:600;letter-spacing:.3px;display:flex;align-items:center;justify-content:space-between}
+    .panel-body{padding:16px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:980px){.grid{grid-template-columns:1fr 1fr}}
+    label{display:block;font-size:12px;color:#6b7280;margin-bottom:6px}
+    .field{position:relative}
+    .unit{position:absolute;right:10px;top:35px;color:#6b7280;font-size:12px}
+    input[type="number"],input[type="text"],select{width:100%;padding:12px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:14px}
+    input.invalid{ border:2px solid #b42318; background: var(--warn-bg); }
+    .no-print{}
+
+    .input-affix{display:flex;align-items:center;gap:6px}
+    .input-affix .prefix{color:#6b7280;font-size:14px;flex:0 0 auto}
+    .input-affix input{flex:1 1 auto}
+
+    .kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .tile{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px;min-height:70px;transition:background .2s,color .2s,border-color .2s}
+    .tile .t{font-size:12px;color:#6b7280} .tile .v{font-weight:600}
+
+    /* Margin tile states */
+    .tile.good-box{ background:var(--good-box-bg); color:var(--good-box-text); border-color:var(--good-box-border); }
+    .tile.good-box .t{ color:var(--good-box-text) }
+    .tile.amb-box{ background:var(--amb-box-bg); color:var(--amb-box-text); border-color:var(--amb-box-border); }
+    .tile.amb-box .t{ color:var(--amb-box-text) }
+    .tile.warn-box{ background:var(--warn-box-bg); color:var(--warn-box-text); border-color:var(--warn-box-border); }
+    .tile.warn-box .t{ color:var(--warn-box-text) }
+
+    .legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;color:#6b7280;font-size:12px}
+    .chart-wrap{ width:100%; height:320px; }
+    .chart-wrap.tall{ height:360px; }
+    .chart-wrap canvas{ width:100% !important; height:100% !important; display:block; }
+    .keep-together{ break-inside: avoid; page-break-inside: avoid; }
+
+    .helper{font-size:12px;color:#6b7280;margin-top:6px}
+    .note{font-size:12px;color:#374151;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:8px;padding:10px}
+
+    .btn{font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid #2a3b60;background:#1f3b82;color:#fff;cursor:pointer}
+    .btn.secondary{border-color:#d1d5db;background:#fff;color:#111827}
+
+    /* Pill */
+    .pill{display:inline-block;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;min-width:160px;text-align:center;line-height:1;-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .pill.good{ background:var(--good-bg); color:var(--good); border:2px solid var(--good); }
+    .pill.amb{ background:var(--amb-bg); color:var(--amb); border:2px solid var(--amb); }
+    .pill.warn{ background:var(--warn-bg); color:#b42318; border:2px solid #b42318; }
+
+    /* Table */
+    table{width:100%;border-collapse:collapse;border:1px solid var(--border)}
+    thead{background:var(--navy);color:#fff}
+    th, td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px}
+    th{text-align:left;font-weight:600}
+    tbody tr:nth-child(even){background:#f9fafb}
+    tr.alert{ background:#fdecea !important; color:#b42318; }
+    tr.alert td{ border-color:#f5c6c6; }
+
+    @media print {
+      @page { size: A4; margin: 10mm; }
+      .wrap{max-width:100%;margin:0;padding:0}
+      .panel-head{padding:10px 12px}
+      .panel-body{padding:12px}
+      .grid{grid-template-columns:1fr 1fr !important; gap:10px}
+      .kpis{grid-template-columns:1fr 1fr; gap:10px}
+      .tile{padding:10px;min-height:auto}
+      input, select{padding:8px 8px;font-size:12px}
+      label{font-size:11px}
+      .chart-wrap{height:380px}
+      .panel{ break-inside: avoid; }
+      .keep-together{ break-inside: avoid; page-break-inside: avoid; }
+      .no-print { display:none !important; }
+      *{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <!-- INPUTS -->
+    <section class="panel">
+      <div class="panel-head">
+        <span>LIVING ANNUITY INCOME CALCULATOR (SA)</span>
+        <div class="no-print" style="display:flex;align-items:center;gap:8px">
+          <button id="dlPdf" class="btn">Download PDF</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="grid">
+          <div class="field">
+            <label>Total retirement amount (at retirement date)</label>
+            <div class="input-affix">
+              <span class="prefix">R</span>
+              <input type="number" id="totalAmount" value="1000000" step="1000" min="0">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Current age (start of annuity)</label>
+            <input type="number" id="currentAge" value="65" min="40" max="100">
+            <span class="unit">years</span>
+          </div>
+
+          <div class="field">
+            <label>Remaining tax-free allowance (lifetime, of R550,000)</label>
+            <div class="input-affix">
+              <span class="prefix">R</span>
+              <input type="number" id="taxFreeLeft" value="550000" step="1000" min="0">
+            </div>
+            <div class="helper">Used to calculate the tax-free portion of the <em>optional</em> lump sum.</div>
+          </div>
+
+          <div class="field">
+            <label>Drawdown rate (between 2.5% and 17.5% p.a.)</label>
+            <input type="number" id="drawdown" value="5" step="0.1" min="2.5" max="17.5">
+            <span class="unit">%</span>
+            <div class="helper">Reset each year; % applies to that year’s beginning balance.</div>
+          </div>
+
+          <div class="field">
+            <label>Annual return in retirement (nominal, compounded monthly, <strong>net of fees</strong>)</label>
+            <input type="number" id="postReturn" value="7" step="0.1">
+            <span class="unit">%</span>
+            <div class="helper">Assumes the stated annual return is already <strong>after all fees</strong>; used to simulate capital over time with monthly compounding.</div>
+          </div>
+
+          <div class="field">
+            <label>Payment frequency</label>
+            <select id="frequency">
+              <option value="12">Monthly</option>
+              <option value="4">Quarterly</option>
+              <option value="2">Bi-annual</option>
+              <option value="1">Annual</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Inflation</label>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <label style="display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:#111827">
+                <input type="checkbox" id="useInflation">
+                Include inflation
+              </label>
+
+              <div class="field" style="margin:0;max-width:180px;flex:0 0 auto">
+                <div class="input-affix">
+                  <input type="number" id="inflation" value="5" step="0.1" min="0" disabled>
+                  <span class="unit" style="position:static;right:auto;top:auto">%</span>
+                </div>
+              </div>
+            </div>
+            <div class="helper">When selected, results are shown in today’s rands by discounting future values using the inflation rate.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="panel" style="margin-top:18px">
+      <div class="panel-head">
+        <span>RESULTS</span>
+        <span id="sustainPill" class="pill">—</span>
+      </div>
+      <div class="panel-body" id="results">
+        <div id="err" style="display:none;background:#fdecea;border:1px solid #f5c6c6;color:#b42318;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px"></div>
+
+        <div class="kpis">
+          <div class="tile">
+            <div class="t">Optional lump sum (max 1/3)</div>
+            <div class="v" id="oneThird"></div>
+            <div class="t" id="taxBreakdown"></div>
+          </div>
+          <div class="tile">
+            <div class="t">Remaining capital (min 2/3 if lump sum taken)</div>
+            <div class="v" id="twoThirds"></div>
+            <div class="t">Shown for illustration only</div>
+          </div>
+        </div>
+
+        <div class="kpis" style="margin-top:10px">
+          <div class="tile">
+            <div class="t">Selected drawdown</div>
+            <div class="v" id="ddRate"></div>
+            <div class="t">Applied to total retirement amount</div>
+          </div>
+          <div class="tile">
+            <div class="t">Gross income — First year (annual)</div>
+            <div class="v" id="incomeAnnual"></div>
+            <div class="t">Before PAYE; excludes product/admin fees</div>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="tile">
+            <div class="t">Gross income — Per payment (first year)</div>
+            <div class="v" id="incomePerPay"></div>
+            <div class="t" id="freqText"></div>
+          </div>
+          <div class="tile">
+            <div class="t">Capital lasts (at selected drawdown & return)</div>
+            <div class="v" id="capitalLasts">—</div>
+            <div class="t" id="capitalNote"></div>
+          </div>
+        </div>
+
+        <div class="kpis" style="margin-top:10px">
+          <div class="tile">
+            <div class="t">Optional full commutation (≤ R125,000)</div>
+            <div class="v" id="commuteAge">—</div>
+            <div class="t">First age where balance ≤ R125k</div>
+          </div>
+          <div class="tile">
+            <div class="t">Final balance at 45 years</div>
+            <div class="v" id="finalBal45">—</div>
+            <div class="t">If capital depletes earlier, this will be R 0.00</div>
+          </div>
+        </div>
+
+        <div class="kpis" style="margin-top:10px">
+          <div class="tile">
+            <div class="t">Cumulative income paid (over projection)</div>
+            <div class="v" id="cumIncome">—</div>
+            <div class="t" id="cumIncomeNote"></div>
+          </div>
+          <div id="netMarginTile" class="tile">
+            <div class="t">Net margin (return − drawdown)</div>
+            <div class="v" id="netMargin">—</div>
+            <div class="t">Positive margin supports sustainability</div>
+          </div>
+        </div>
+
+        <div class="keep-together" style="margin-top:12px">
+          <div class="chart-wrap">
+            <canvas id="pie"></canvas>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+
+        <div class="keep-together" style="margin-top:12px">
+          <h4 style="margin:0 0 6px">Capital Over Time</h4>
+          <div class="chart-wrap tall">
+            <canvas id="bar"></canvas>
+          </div>
+        </div>
+
+        <div class="note" style="margin-top:12px">
+          <strong>Important:</strong> The lump sum is <u>completely optional</u>. This calculator assumes <em>no lump sum is taken</em> and calculates income on the <em>total retirement amount</em>. The first R550,000 of lump sums over your lifetime is tax-free (less any amount already used). If you take a lump sum, your starting capital for income reduces accordingly. Living annuity drawdown is selected annually and applied to that year’s beginning fund value; income therefore changes each year as the fund value changes. A once-off full commutation is optionally available if the living annuity value falls to ≤ <strong>R125,000</strong>. Monthly compounding is assumed for the investment return. Gross figures only; tax, fees and returns variability are not applied.
+        </div>
+      </div>
+    </section>
+
+    <!-- YEARLY TABLE -->
+    <section class="panel" style="margin-top:18px">
+      <div class="panel-head"><span>YEARLY ANNUITY FIGURES</span></div>
+      <div class="panel-body">
+                <div id="inflationTableNote" class="note" style="margin-bottom:10px;display:none">
+          <strong>Inflation view:</strong> Amounts below are shown in <u>today’s rands</u> (inflation-adjusted). Capital depletion and the ≤ R125,000 commutation threshold are still assessed using nominal values.
+        </div>
+        <div style="overflow:auto">
+          <table id="yearTable">
+            <thead>
+              <tr>
+                <th>Age</th>
+                <th>Beginning balance</th>
+                <th>Interest</th>
+                <th>Withdrawals (annual)</th>
+                <th>Withdrawals (monthly avg)</th>
+                <th>Ending balance</th>
+                <th>Drawdown</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Number/currency helpers
+    const fmtCur = (n)=>{ 
+      try{ return new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',minimumFractionDigits:2,maximumFractionDigits:2}).format(isFinite(n)?n:0); }
+      catch(e){ const v = isFinite(n)?n:0; return 'R ' + (Math.round(v*100)/100).toFixed(2); } 
+    };
+    const el = (id)=> document.getElementById(id);
+
+    let pieChart = null, barChart = null;
+
+    function parseNum(val){
+      if (val === undefined || val === null) return 0;
+      let s = String(val).trim();
+      s = s.replace(/\\s/g, '');
+      if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
+      else if (s.includes(',') && !s.includes('.')) s = s.replace(/,/g, '.');
+      const num = parseFloat(s);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    // Simulation with yearly-reset drawdown based on beginning-of-year value
+    function simulateDepletionDetailed(initialCapital, annualReturnPct, annualDrawdownPct, freq, years, startAge){
+      const mRate = Math.pow(1 + (annualReturnPct/100), 1/12) - 1;
+      const monthsTotal = Math.max(1, Math.floor(years * 12));
+      const interval = 12 / freq; // months between payments
+      let bal = initialCapital;
+      let monthsToZero = null;
+      const yearRows = [];
+      let age = startAge;
+
+      for (let y = 0; y < years; y++){
+        if (bal <= 0) break;
+        const yearStartBal = bal;
+        const targetAnnualIncome = yearStartBal * (annualDrawdownPct/100);
+        const perPay = targetAnnualIncome / freq;
+
+        let interestY = 0;
+        let withdrawalsY = 0;
+
+        for (let m = 1; m <= 12; m++){
+          const before = bal;
+          bal *= (1 + mRate);
+          interestY += (bal - before);
+          // payment month?
+          const globalMonthIndex = y*12 + m;
+          const isPayMonth = (freq === 12) ? true : (globalMonthIndex % interval === 0);
+          if (isPayMonth && bal > 0){
+            const pay = Math.min(perPay, bal); // avoid negative balance
+            bal -= pay;
+            withdrawalsY += pay;
+          }
+          if (bal <= 0 && monthsToZero === null){
+            monthsToZero = globalMonthIndex;
+            bal = 0;
+          }
+          if (globalMonthIndex >= monthsTotal) break;
+        }
+
+        yearRows.push({
+          age: age + y,
+          begin: yearStartBal,
+          interest: interestY,
+          withdrawals: withdrawalsY,
+          withdrawalsMonthly: withdrawalsY/12,
+          end: bal,
+          draw: annualDrawdownPct
+        });
+
+        if ((y+1)*12 >= monthsTotal) break;
+      }
+
+      return {yearRows, monthsToZero};
+    }
+
+
+    function withInflationDisplay(rows, inflationPct, enabled){
+      const use = !!enabled && inflationPct > 0;
+      if (!use) return rows.map(r=> ({...r}));
+      return rows.map((r, idx)=> {
+        const def = Math.pow(1 + (inflationPct/100), idx); // year 0 = today
+        return {
+          ...r,
+          beginDisp: r.begin / def,
+          interestDisp: r.interest / def,
+          withdrawalsDisp: r.withdrawals / def,
+          withdrawalsMonthlyDisp: r.withdrawalsMonthly / def,
+          endDisp: r.end / def,
+        };
+      });
+    }
+
+    function renderYearTable(rows){
+      const tbody = document.querySelector('#yearTable tbody');
+      tbody.innerHTML = '';
+      const COMMUTE_THRESH = 125000;
+      let flagged = false;
+      rows.forEach(r=>{
+        const tr = document.createElement('tr');
+        const hits = (r.begin <= COMMUTE_THRESH || r.end <= COMMUTE_THRESH);
+        if (hits && !flagged){ tr.classList.add('alert'); flagged = true; }
+        tr.innerHTML = `
+          <td>${r.age}</td>
+          <td>${fmtCur((r.beginDisp!==undefined)?r.beginDisp:r.begin)}</td>
+          <td>${fmtCur((r.interestDisp!==undefined)?r.interestDisp:r.interest)}</td>
+          <td>${fmtCur((r.withdrawalsDisp!==undefined)?r.withdrawalsDisp:r.withdrawals)}</td>
+          <td>${fmtCur((r.withdrawalsMonthlyDisp!==undefined)?r.withdrawalsMonthlyDisp:r.withdrawalsMonthly)}</td>
+          <td>${fmtCur((r.endDisp!==undefined)?r.endDisp:r.end)}</td>
+          <td>${r.draw.toFixed(1)}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function validateDrawdown(){
+      const dd = el('drawdown');
+      const v = parseNum(dd.value);
+      const ok = v >= 2.5 && v <= 17.5;
+      const errBox = el('err');
+      if (!ok){
+        dd.classList.add('invalid');
+        errBox.style.display='block';
+        errBox.textContent = 'Drawdown must be between 2.5% and 17.5% per annum.';
+        return false;
+      } else {
+        dd.classList.remove('invalid');
+        if (errBox.textContent.startsWith('Drawdown')){
+          errBox.style.display='none';
+          errBox.textContent='';
+        }
+        return true;
+      }
+    }
+
+    function calc(){
+      try{
+        if (!validateDrawdown()) return; // block calc when out of range
+
+        const total = Math.max(parseNum(el('totalAmount').value), 0);
+        const taxFreeLeft = Math.max(parseNum(el('taxFreeLeft').value), 0);
+        const curAge = Math.max(parseNum(el('currentAge').value), 0);
+        const draw = parseNum(el('drawdown').value);
+        const freq = parseInt(el('frequency').value, 10) || 12;
+        const postReturn = parseNum(el('postReturn').value);
+        const projYears = 45; // fixed horizon
+
+        const useInfl = !!el('useInflation')?.checked;
+        const infl = Math.max(parseNum(el('inflation')?.value), 0);
+
+        // Optional split numbers (for display only)
+        const oneThirdGross = total / 3;
+        const twoThirds = total * (2/3);
+
+        // Tax-free portion if a lump sum were taken (display only)
+        const taxFreeUsed = Math.min(oneThirdGross, taxFreeLeft);
+        const taxableLump = Math.max(oneThirdGross - taxFreeLeft, 0);
+
+        // First-year income (applied to TOTAL, not annuity capital)
+        const annualIncome = total * (draw/100);
+        const perPay = annualIncome / freq;
+
+        // Update UI
+        el('oneThird').textContent = fmtCur(oneThirdGross);
+        el('twoThirds').textContent = fmtCur(twoThirds);
+        el('taxBreakdown').textContent = `Tax-free now: ${fmtCur(taxFreeUsed)} • Taxable now: ${fmtCur(taxableLump)}`;
+
+        el('ddRate').textContent = draw.toFixed(1) + '% p.a.';
+        el('incomeAnnual').textContent = fmtCur(annualIncome);
+        el('incomePerPay').textContent = fmtCur(perPay);
+        el('freqText').textContent = (freq===12?'Monthly':freq===4?'Quarterly':freq===2?'Bi-annual':'Annual') + ' payment';
+
+        // --- Simulation with yearly-rebased drawdown ---
+        const sim = simulateDepletionDetailed(total, postReturn, draw, freq, projYears, curAge);
+        const displayRows = withInflationDisplay(sim.yearRows, infl, useInfl);
+        renderYearTable(displayRows);
+
+        // Toggle inflation note
+        const inflNote = el('inflationTableNote');
+        if (inflNote) inflNote.style.display = useInfl ? 'block' : 'none';
+
+        // Capital lasts display
+        const lastsEl = el('capitalLasts');
+        const noteEl = el('capitalNote');
+        if (sim.monthsToZero){
+          const yrs = Math.floor(sim.monthsToZero / 12);
+          const mos = sim.monthsToZero % 12;
+          lastsEl.textContent = `${yrs} year${yrs!==1?'s':''} ${mos? mos + ' month'+(mos!==1?'s':'') : ''}`.trim();
+          noteEl.textContent = 'Projection stops at depletion.';
+        } else {
+          lastsEl.textContent = `> 45 years`;
+          noteEl.textContent = 'No depletion within the 45-year horizon.';
+        }
+
+        // Find first commutation age (≤ R125k)
+        const COMMUTE_THRESH = 125000;
+        const firstHit = sim.yearRows.find(r => r.begin <= COMMUTE_THRESH || r.end <= COMMUTE_THRESH);
+        const commuteEl = el('commuteAge');
+        if (firstHit){
+          commuteEl.textContent = `Age ${firstHit.age}`;
+        } else {
+          commuteEl.textContent = `Not within 45 years`;
+        }
+
+        // Cumulative income & final balance
+        const cumIncomeNom = sim.yearRows.reduce((s,r)=> s + r.withdrawals, 0);
+        const cumIncomeDisp = displayRows.reduce((s,r)=> s + ((r.withdrawalsDisp!==undefined)?r.withdrawalsDisp:r.withdrawals), 0);
+
+        const finalRowNom = sim.yearRows[sim.yearRows.length - 1];
+        const finalRowDisp = displayRows[displayRows.length - 1];
+        const finalBal45Nom = (sim.yearRows.length === 45) ? finalRowNom.end : 0;
+        const finalBal45Disp = (displayRows.length === 45) ? ((finalRowDisp.endDisp!==undefined)?finalRowDisp.endDisp:finalRowDisp.end) : 0;
+
+        el('cumIncome').textContent = fmtCur(useInfl ? cumIncomeDisp : cumIncomeNom);
+        el('cumIncomeNote').textContent = (useInfl ? 'Shown in today’s money • ' : '') + (sim.monthsToZero ? 'Total to depletion (before 45 years)' : 'Full 45-year total');
+        el('finalBal45').textContent = fmtCur(useInfl ? finalBal45Disp : finalBal45Nom);
+
+        // Sustainability pill + margin tile coloring
+        const margin = postReturn - draw; // net-of-fees return - drawdown
+        const pill = el('sustainPill');
+        const marginTile = document.getElementById('netMarginTile');
+        marginTile.classList.remove('good-box','amb-box','warn-box');
+        let txt = '';
+        if (margin > 1){
+          pill.className = 'pill good';
+          marginTile.classList.add('good-box');
+          txt = `Likely sustainable (+${margin.toFixed(1)}% margin)`;
+        } else if (margin < -1){
+          pill.className = 'pill warn';
+          marginTile.classList.add('warn-box');
+          txt = `Unsustainable (${margin.toFixed(1)}% margin)`;
+        } else {
+          pill.className = 'pill amb';
+          marginTile.classList.add('amb-box');
+          txt = `Borderline (${margin.toFixed(1)}% margin)`;
+        }
+        pill.textContent = txt;
+        el('netMargin').textContent = `${margin>=0?'+':''}${margin.toFixed(1)}%`;
+
+        // --- Charts ---
+        if (typeof Chart !== 'undefined'){
+          // Pie: optional split + first-year income
+          const ctxP = document.getElementById('pie').getContext('2d');
+          if (pieChart) try{ pieChart.destroy(); }catch(e){}
+          pieChart = new Chart(ctxP, {
+            type:'pie',
+            data:{ 
+              labels:['Optional Lump Sum (1/3)','Remaining Capital (2/3)','First-Year Income at Selected Rate'],
+              datasets:[{ 
+                data:[ oneThirdGross, twoThirds, annualIncome ],
+                backgroundColor:['#243f78','#0b1b35','#10bcd6']
+              }]
+            },
+            options:{ responsive:true, maintainAspectRatio:false, plugins:{ 
+              legend:{ position:'bottom', labels:{ usePointStyle:true, boxWidth:10, padding:8 } }
+            } }
+          });
+
+          // Bar: yearly ending balances
+          const ctxB = document.getElementById('bar').getContext('2d');
+          if (barChart) try{ barChart.destroy(); }catch(e){}
+          const labels = sim.yearRows.map((r,i)=> `Year ${i+1}`);
+          const endBalances = displayRows.map(r=> (r.endDisp!==undefined)?r.endDisp:r.end);
+          barChart = new Chart(ctxB, {
+            type:'bar',
+            data:{ labels, datasets:[{ label:'Year-end Capital', data: endBalances, backgroundColor:'#1f3b82' }] },
+            options:{ responsive:true, maintainAspectRatio:false,
+              scales:{ y:{ ticks:{ callback:(v)=> new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:0}).format(v) } } },
+              plugins:{ legend:{ display:false } }
+            }
+          });
+        }
+
+      }catch(e){
+        const errBox = el('err');
+        errBox.textContent = 'Something went wrong: ' + (e && e.message ? e.message : e);
+        errBox.style.display = 'block';
+        console.error(e);
+      }
+    }
+
+    // Wire events
+    window.addEventListener('DOMContentLoaded', ()=>{
+      document.getElementById('dlPdf')?.addEventListener('click', ()=> window.print());
+
+      // Validate on input, run calc only when valid
+      document.getElementById('drawdown').addEventListener('input', ()=>{
+        validateDrawdown();
+        calc();
+      });
+      document.querySelectorAll('input:not(#drawdown), select').forEach(i=> i.addEventListener('input', calc));
+
+      const inflCb = document.getElementById('useInflation');
+      const inflIn = document.getElementById('inflation');
+      const syncInflState = ()=>{
+        const on = !!inflCb?.checked;
+        if (inflIn) inflIn.disabled = !on;
+      };
+      inflCb?.addEventListener('change', ()=>{ syncInflState(); calc(); });
+      inflIn?.addEventListener('input', calc);
+      syncInflState();
+
+      // initial run once Chart.js loads
+      const ready = setInterval(()=>{ if (window.Chart){ clearInterval(ready); calc(); } }, 30);
+    });
+  </script>
+</body>
+</html>
